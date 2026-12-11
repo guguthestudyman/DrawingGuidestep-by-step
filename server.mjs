@@ -6,6 +6,7 @@ import { fileURLToPath } from "node:url";
 import { resolveCredentials } from "./credentials.mjs";
 import { getVisionProviderSettings } from "./vision-provider.mjs";
 import { getStepImageInputs } from "./workflow.mjs";
+import { retryGemini503 } from "./gemini-retry.mjs";
 
 const ROOT = path.dirname(fileURLToPath(import.meta.url));
 const PUBLIC_DIR = path.join(ROOT, "public");
@@ -110,7 +111,10 @@ function parseImageDataUrl(value) {
 async function requestJson(url, options, provider) {
   let response;
   try {
-    response = await fetch(url, { ...options, signal: AbortSignal.timeout(30_000) });
+    const sendRequest = () => fetch(url, { ...options, signal: AbortSignal.timeout(30_000) });
+    response = provider === "Google Gemini"
+      ? await retryGemini503(sendRequest)
+      : await sendRequest();
   } catch {
     throw new Error(`Não foi possível alcançar o serviço ${provider}. Confira a conexão e tente novamente.`);
   }
@@ -126,6 +130,9 @@ async function requestJson(url, options, provider) {
     }
     if (response.status === 404) {
       throw new Error(`O endpoint ou modelo configurado para ${provider} não está disponível.`);
+    }
+    if (response.status === 503) {
+      throw new Error(`${provider} está temporariamente indisponível ou sobrecarregado (HTTP 503). O app tentou novamente; aguarde um pouco e tente outra vez.`);
     }
     throw new Error(`${provider} recusou a solicitação (HTTP ${response.status}). Revise os parâmetros e o modelo configurado.`);
   }
