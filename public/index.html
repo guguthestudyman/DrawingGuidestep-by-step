@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#f5f2ec">
+    <title>Traço a Traço — aprenda a desenhar</title>
+    <link rel="stylesheet" href="/styles.css">
+  </head>
+  <body>
+    <header class="topbar">
+      <a class="brand" href="/" aria-label="Traço a Traço, início">
+        <span class="brand-mark" aria-hidden="true">T<span>.</span></span>
+        <span>traço a traço</span>
+      </a>
+      <span class="topbar-note">um guia de desenho feito para você</span>
+    </header>
+
+    <main>
+      <section class="intro">
+        <div class="eyebrow"><span class="eyebrow-dot"></span> SEU ESTÚDIO DE DESENHO</div>
+        <h1>Uma imagem.<br><span>Um desenho, passo a passo.</span></h1>
+        <p>Envie uma referência e acompanhe como formas simples viram um desenho completo.</p>
+      </section>
+
+      <section class="workspace" aria-label="Criar guia de desenho">
+        <form id="setup-form" class="setup-card">
+          <div class="card-heading">
+            <div>
+              <span class="section-kicker">01 — PREPARE SUA REFERÊNCIA</span>
+              <h2>Comece com uma imagem</h2>
+            </div>
+            <span class="step-stamp">01 <span>/ 02</span></span>
+          </div>
+
+          <label id="drop-zone" class="drop-zone" for="image-input">
+            <input id="image-input" type="file" accept="image/png,image/jpeg,image/webp" required>
+            <span class="upload-mark" aria-hidden="true">
+              <svg viewBox="0 0 32 32" fill="none">
+                <path d="M16 21V7m0 0-5.5 5.5M16 7l5.5 5.5M7 20v5a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+            </span>
+            <span class="drop-title" id="file-label">Arraste sua imagem até aqui</span>
+            <span class="drop-subtitle">ou <span>escolha um arquivo</span> no seu dispositivo</span>
+            <span class="drop-footnote">JPG, PNG ou WEBP · até 10 MB · retrato, pessoa ou animal</span>
+          </label>
+
+          <div id="preview-wrap" class="preview-wrap" hidden>
+            <img id="image-preview" alt="Prévia da imagem enviada">
+            <button type="button" class="remove-image" id="remove-image" aria-label="Remover imagem">×</button>
+          </div>
+
+          <div class="field-row">
+            <div class="field-copy">
+              <label for="steps-input">Quantas etapas?</label>
+              <span>Mais etapas revelam detalhes menores.</span>
+            </div>
+            <div class="step-picker">
+              <button type="button" id="steps-down" aria-label="Diminuir número de etapas">−</button>
+              <input id="steps-input" type="number" min="3" max="10" value="6" inputmode="numeric">
+              <button type="button" id="steps-up" aria-label="Aumentar número de etapas">+</button>
+            </div>
+          </div>
+
+          <div class="credentials-heading">
+            <label class="field-label">Suas chaves de IA</label>
+            <span>cada pessoa usa as próprias</span>
+          </div>
+          <div class="key-fields">
+            <div class="key-field">
+              <label for="flux-key">Chave da API Flux</label>
+              <input id="flux-key" type="password" placeholder="Chave Flux" autocomplete="off" spellcheck="false">
+            </div>
+            <div class="key-field">
+              <label for="vision-key">Chave do modelo de visão</label>
+              <input id="vision-key" type="password" placeholder="Chave OpenAI ou compatível" autocomplete="off" spellcheck="false">
+            </div>
+          </div>
+          <div class="key-actions">
+            <button id="save-key" class="button button-outline" type="button">Guardar chaves nesta sessão</button>
+            <button id="clear-keys" class="button button-quiet" type="button">Esquecer</button>
+          </div>
+          <p class="field-note">As chaves ficam apenas na memória do servidor desta sessão, não são gravadas no navegador ou em disco, e expiram após 30 minutos sem atividade.</p>
+          <div id="connection-status" class="connection-status" role="status" aria-live="polite"></div>
+          <div id="provider-notice" class="provider-notice" hidden></div>
+
+          <button id="generate-button" class="button button-primary" type="submit" disabled>
+            <span>Montar meu passo a passo</span>
+            <span aria-hidden="true">↗</span>
+          </button>
+          <p class="cost-note">As chamadas usam créditos das contas vinculadas às chaves informadas.</p>
+        </form>
+
+        <aside class="side-note">
+          <div class="note-illustration" aria-hidden="true">
+            <div class="sketch-circle"></div>
+            <div class="sketch-line sketch-line-one"></div>
+            <div class="sketch-line sketch-line-two"></div>
+            <span class="sketch-spark">✳</span>
+          </div>
+          <span class="section-kicker">O MÉTODO</span>
+          <h3>Do primeiro traço ao último detalhe.</h3>
+          <p>O guia começa com eixos e formas grandes, depois acrescenta contornos, detalhes e sombreamento.</p>
+          <div class="legend">
+            <span><i class="legend-dot legend-black"></i> traços que já existiam</span>
+            <span><i class="legend-dot legend-red"></i> traços novos nesta etapa</span>
+          </div>
+          <div class="privacy-note">
+            <span class="privacy-icon" aria-hidden="true">⌑</span>
+            <span>As chaves são usadas apenas para autenticar as chamadas em seus respectivos provedores.</span>
+          </div>
+        </aside>
+      </section>
+
+      <section id="progress-section" class="progress-section" hidden aria-live="polite">
+        <div class="progress-heading">
+          <div>
+            <span class="section-kicker">02 — DESENHANDO COM VOCÊ</span>
+            <h2 id="progress-title">Preparando seu guia…</h2>
+          </div>
+          <span id="progress-count" class="progress-count"></span>
+        </div>
+        <div class="progress-track"><span id="progress-bar"></span></div>
+        <p id="progress-message" class="progress-message"></p>
+        <div id="guide-plan" class="guide-plan"></div>
+        <div id="frames-grid" class="frames-grid"></div>
+        <div id="error-message" class="error-message" role="alert" hidden></div>
+      </section>
+    </main>
+
+    <footer>
+      <span>traço a traço <i>·</i> desenhar é aprender a ver</span>
+      <span>FLUX.2 pro · geração sequencial de imagens</span>
+    </footer>
+    <script type="module" src="/app.js"></script>
+  </body>
+</html>
