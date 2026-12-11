@@ -7,6 +7,8 @@ const dropZone = byId("drop-zone");
 const preview = byId("image-preview");
 const previewWrap = byId("preview-wrap");
 const generateButton = byId("generate-button");
+const installButton = byId("install-app");
+const topbarNote = document.querySelector(".topbar-note");
 const keyInput = byId("flux-key");
 const visionKeyInput = byId("vision-key");
 const statusMessage = byId("connection-status");
@@ -24,6 +26,40 @@ let sourceFile = null;
 let isConnected = false;
 let isGenerating = false;
 let guideSteps = [];
+let pendingInstallPrompt = null;
+
+window.addEventListener("beforeinstallprompt", (event) => {
+  event.preventDefault();
+  pendingInstallPrompt = event;
+  installButton.hidden = false;
+  topbarNote.hidden = true;
+});
+
+installButton.addEventListener("click", async () => {
+  if (!pendingInstallPrompt) return;
+  await pendingInstallPrompt.prompt();
+  const choice = await pendingInstallPrompt.userChoice;
+  if (choice.outcome === "accepted") {
+    updateConnectionStatus("Traço a Traço foi instalado no dispositivo.");
+  }
+  pendingInstallPrompt = null;
+  installButton.hidden = true;
+  topbarNote.hidden = false;
+});
+
+window.addEventListener("appinstalled", () => {
+  pendingInstallPrompt = null;
+  installButton.hidden = true;
+  topbarNote.hidden = false;
+});
+
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("/service-worker.js").catch((error) => {
+      console.error("Não foi possível registrar o service worker:", error);
+    });
+  });
+}
 
 async function loadConfiguration() {
   try {

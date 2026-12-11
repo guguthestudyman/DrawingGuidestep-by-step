@@ -19,7 +19,11 @@ O arquivo `render.yaml` descreve um serviço Node público com health check, HTT
 2. No Render, crie um **Blueprint** conectado ao repositório e selecione o branch que contém este `render.yaml`.
 3. Revise e aplique o Blueprint. O Render fornecerá um URL público `onrender.com`; o endpoint `/api/health` confirma a disponibilidade.
 
-Este checkout ainda contém alterações não commitadas e não foi publicado. O manifesto prepara a implantação, mas não cria sozinho um serviço/URL no Render. O plano gratuito pode suspender a instância após inatividade. As sessões ficam na memória do processo, portanto reiniciar ou substituir a instância desconecta visitantes; mantenha uma instância enquanto houver usuários.
+A versão pública atual está em https://traco-a-traco.onrender.com. O Blueprint foi conectado pela URL pública do repositório; sincronizações de novas alterações são manuais no Render. O plano gratuito pode suspender a instância após inatividade. As sessões ficam na memória do processo, portanto reiniciar ou substituir a instância desconecta visitantes.
+
+## Instalar no celular
+
+Em Android, abra o site no Chrome e use **Instalar app** quando o navegador oferecer essa opção; também há um botão **Instalar app** no cabeçalho quando o Chrome liberar a instalação. Se o navegador não oferecer a instalação, use o menu **⋮ > Adicionar à tela inicial** para criar um atalho. O app shell pode abrir sem conexão depois de carregado, mas chamadas de IA e geração de imagens exigem internet.
 
 **Modo público por visitante:** não configure `BFL_API_KEY` nem `OPENAI_API_KEY` como segredos compartilhados do Render. Cada visitante deve inserir as próprias duas chaves no formulário; assim, os créditos de geração são cobrados das contas correspondentes, não de uma chave compartilhada do proprietário do site. As chaves nunca são solicitadas ou compartilhadas por chat. Para provedores de visão compatíveis diferentes de OpenAI, configure `OPENAI_BASE_URL` no serviço e use uma chave do mesmo provedor. `OPENAI_VISION_MODEL` seleciona o modelo (padrão `gpt-4.1-mini`). O serviço limita a duas gerações simultâneas por instância.
 
