@@ -155,6 +155,10 @@ h1, h2, h3, p { margin-top: 0; }
 .field-label { display: block; margin: 14px 0 7px; }
 .credentials-heading { display: flex; align-items: baseline; justify-content: space-between; }
 .credentials-heading span { color: #9c988e; font-size: 9px; }
+.provider-field { margin: 0 0 6px; }
+.provider-field label { display: block; margin: 0 0 5px; font-size: 10px; font-weight: 600; }
+.provider-field select { width: 100%; height: 36px; border: 1px solid var(--line); border-radius: 5px; padding: 0 10px; color: var(--ink); background: #fff; font: inherit; font-size: 10px; }
+.provider-field select:focus { border-color: #76917f; outline: 0; box-shadow: 0 0 0 3px rgba(53,91,72,.08); }
 .key-fields { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; }
 .key-field label { display: block; margin: 0 0 5px; font-size: 10px; font-weight: 600; }
 .key-field input { width: 100%; height: 36px; border: 1px solid var(--line); border-radius: 5px; padding: 0 10px; background: #fff; outline: 0; font-size: 10px; }

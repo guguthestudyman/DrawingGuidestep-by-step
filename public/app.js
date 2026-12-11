@@ -11,6 +11,8 @@ const installButton = byId("install-app");
 const topbarNote = document.querySelector(".topbar-note");
 const keyInput = byId("flux-key");
 const visionKeyInput = byId("vision-key");
+const visionProviderInput = byId("vision-provider");
+const visionProviderHelp = byId("vision-provider-help");
 const statusMessage = byId("connection-status");
 const providerNotice = byId("provider-notice");
 const progressSection = byId("progress-section");
@@ -27,6 +29,19 @@ let isConnected = false;
 let isGenerating = false;
 let guideSteps = [];
 let pendingInstallPrompt = null;
+let savedVisionProvider = "openai";
+
+function updateVisionProviderHelp() {
+  if (visionProviderInput.value === "gemini") {
+    visionKeyInput.placeholder = "Chave Gemini API do AI Studio";
+    visionProviderHelp.textContent =
+      "Use uma chave Gemini API do Google AI Studio. Chaves da API Cloud Vision (OCR) não funcionam neste fluxo.";
+    return;
+  }
+  visionKeyInput.placeholder = "Chave OpenAI";
+  visionProviderHelp.textContent =
+    "Use uma chave OpenAI ou de um provedor compatível com a API de Chat Completions.";
+}
 
 window.addEventListener("beforeinstallprompt", (event) => {
   event.preventDefault();
@@ -66,6 +81,9 @@ async function loadConfiguration() {
     const response = await fetch("/api/config");
     const config = await response.json();
     isConnected = config.fluxConfigured;
+    savedVisionProvider = config.visionProvider === "gemini" ? "gemini" : "openai";
+    visionProviderInput.value = savedVisionProvider;
+    updateVisionProviderHelp();
     updateConnectionStatus(
       isConnected ? "Chave Flux configurada para esta sessão." : "Informe suas chaves Flux e de visão.",
     );
@@ -87,7 +105,8 @@ function updateConnectionStatus(message, isError = false) {
 
 function updateGenerateButton() {
   const visionReady = providerNotice.hidden;
-  generateButton.disabled = !sourceFile || !isConnected || !visionReady || isGenerating;
+  const providerSaved = visionProviderInput.value === savedVisionProvider;
+  generateButton.disabled = !sourceFile || !isConnected || !visionReady || !providerSaved || isGenerating;
 }
 
 function setFile(file) {
@@ -265,15 +284,16 @@ async function connectCredentials() {
     const response = await fetch("/api/session", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ apiKey: key, visionKey }),
+      body: JSON.stringify({ apiKey: key, visionKey, visionProvider: visionProviderInput.value }),
     });
     const result = await response.json();
     if (!response.ok) throw new Error(result.error || "Não foi possível guardar as chaves.");
     isConnected = result.fluxConfigured;
+    savedVisionProvider = result.visionProvider === "gemini" ? "gemini" : "openai";
     keyInput.value = "";
     visionKeyInput.value = "";
     providerNotice.hidden = result.visionConfigured;
-    updateConnectionStatus("Chaves guardadas apenas na memória desta sessão; serão validadas na geração.");
+    updateConnectionStatus("Chaves e provedor guardados apenas na memória desta sessão; serão validados na geração.");
   } catch (error) {
     updateConnectionStatus(error.message, true);
   } finally {
@@ -295,6 +315,9 @@ async function forgetCredentials() {
   }
   const config = await configResponse.json();
   isConnected = config.fluxConfigured;
+  savedVisionProvider = config.visionProvider === "gemini" ? "gemini" : "openai";
+  visionProviderInput.value = savedVisionProvider;
+  updateVisionProviderHelp();
   keyInput.value = "";
   visionKeyInput.value = "";
   providerNotice.hidden = config.visionConfigured;
@@ -345,6 +368,13 @@ imageInput.addEventListener("change", (event) => setFile(event.target.files[0]))
 byId("remove-image").addEventListener("click", removeFile);
 byId("save-key").addEventListener("click", connectCredentials);
 byId("clear-keys").addEventListener("click", forgetCredentials);
+visionProviderInput.addEventListener("change", () => {
+  updateVisionProviderHelp();
+  if (isConnected && visionProviderInput.value !== savedVisionProvider) {
+    updateConnectionStatus("Guarde novamente para aplicar a troca de provedor nesta sessão.");
+  }
+  updateGenerateButton();
+});
 form.addEventListener("submit", generateGuide);
 
 for (const [buttonId, delta] of [["steps-down", -1], ["steps-up", 1]]) {
@@ -371,4 +401,5 @@ for (const eventName of ["dragleave", "drop"]) {
 }
 dropZone.addEventListener("drop", (event) => setFile(event.dataTransfer.files[0]));
 
+updateVisionProviderHelp();
 loadConfiguration();

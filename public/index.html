@@ -73,6 +73,14 @@
             <label class="field-label">Suas chaves de IA</label>
             <span>cada pessoa usa as próprias</span>
           </div>
+          <div class="provider-field">
+            <label for="vision-provider">Provedor de visão</label>
+            <select id="vision-provider">
+              <option value="openai">OpenAI</option>
+              <option value="gemini">Gemini API (Google AI Studio)</option>
+            </select>
+          </div>
+          <p id="vision-provider-help" class="field-note" aria-live="polite"></p>
           <div class="key-fields">
             <div class="key-field">
               <label for="flux-key">Chave da API Flux</label>
@@ -80,7 +88,7 @@
             </div>
             <div class="key-field">
               <label for="vision-key">Chave do modelo de visão</label>
-              <input id="vision-key" type="password" placeholder="Chave OpenAI ou compatível" autocomplete="off" spellcheck="false">
+              <input id="vision-key" type="password" placeholder="Chave do provedor selecionado" autocomplete="off" spellcheck="false">
             </div>
           </div>
           <div class="key-actions">

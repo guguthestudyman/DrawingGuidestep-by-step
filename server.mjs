@@ -4,6 +4,7 @@ import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { resolveCredentials } from "./credentials.mjs";
+import { getVisionProviderSettings } from "./vision-provider.mjs";
 import { getStepImageInputs } from "./workflow.mjs";
 
 const ROOT = path.dirname(fileURLToPath(import.meta.url));
@@ -18,8 +19,6 @@ const SESSION_TTL_MS = 30 * 60 * 1000;
 const sessions = new Map();
 let activeGenerations = 0;
 const fluxModel = process.env.BFL_MODEL || "flux-2-pro";
-const visionBaseUrl = (process.env.OPENAI_BASE_URL || "https://api.openai.com/v1").replace(/\/+$/, "");
-const visionModel = process.env.OPENAI_VISION_MODEL || "gpt-4.1-mini";
 
 class HttpError extends Error {
   constructor(status, message) {
@@ -118,7 +117,9 @@ async function requestJson(url, options, provider) {
   const result = await response.json().catch(() => ({}));
   if (!response.ok) {
     if (response.status === 401 || response.status === 403) {
-      throw new Error(provider === "Flux" ? "A chave Flux foi recusada. Verifique a chave e tente novamente." : "A chave do provedor de visão foi recusada.");
+      throw new Error(provider === "Flux"
+        ? "A chave Flux foi recusada. Verifique a chave e tente novamente."
+        : `A chave de ${provider} foi recusada. Confira se a chave corresponde ao provedor selecionado.`);
     }
     if (response.status === 402 || response.status === 429) {
       throw new Error(`${provider} informou limite ou créditos insuficientes. Verifique sua conta e tente novamente.`);
@@ -131,7 +132,7 @@ async function requestJson(url, options, provider) {
   return result;
 }
 
-async function analyzeImage(imageBase64, stepCount, key) {
+async function analyzeImage(imageBase64, stepCount, key, visionProvider) {
   const systemPrompt = [
     "Você é um professor de desenho observacional.",
     "Analise a imagem e crie exatamente N etapas progressivas, nesta ordem: eixos e formas geométricas básicas; contornos principais; detalhes internos; texturas e sombreamento.",
@@ -139,14 +140,14 @@ async function analyzeImage(imageBase64, stepCount, key) {
     "Cada instrucao deve ser uma frase curta e prática em português. tracos_novos descreve apenas as linhas adicionadas naquela etapa, com posição e forma específicas, para permitir desenhá-las isoladamente.",
     "Não inclua texto que não esteja visível, não invente detalhes, distribua as categorias de modo gradual e cubra a imagem inteira ao final.",
   ].join(" ");
-  const result = await requestJson(`${visionBaseUrl}/chat/completions`, {
+  const result = await requestJson(`${visionProvider.baseUrl}/chat/completions`, {
     method: "POST",
     headers: {
       Authorization: `Bearer ${key}`,
       "Content-Type": "application/json",
     },
     body: JSON.stringify({
-      model: visionModel,
+      model: visionProvider.model,
       temperature: 0.2,
       response_format: { type: "json_object" },
       messages: [
@@ -160,7 +161,7 @@ async function analyzeImage(imageBase64, stepCount, key) {
         },
       ],
     }),
-  }, "provedor de visão");
+  }, visionProvider.label);
   const content = result.choices?.[0]?.message?.content;
   if (typeof content !== "string") throw new Error("O modelo de visão não retornou um guia legível.");
   let parsed;
@@ -275,6 +276,8 @@ function sendEvent(response, event) {
 async function runGeneration(response, session, payload) {
   const image = parseImageDataUrl(payload.image);
   const stepCount = Number(payload.steps);
+  const visionProvider = getVisionProviderSettings(session?.visionProvider || "openai");
+  if (!visionProvider) throw new HttpError(400, "Selecione OpenAI ou Gemini como provedor de visão.");
   if (!Number.isInteger(stepCount) || stepCount < 3 || stepCount > 10) {
     throw new HttpError(400, "Escolha entre 3 e 10 etapas.");
   }
@@ -291,7 +294,7 @@ async function runGeneration(response, session, payload) {
   });
   sendEvent(response, { type: "progress", stage: "Analisando referência", message: "Analisando a imagem e planejando a ordem dos traços…" });
 
-  const steps = await analyzeImage(image.base64, stepCount, visionKey);
+  const steps = await analyzeImage(image.base64, stepCount, visionKey, visionProvider);
   sendEvent(response, { type: "plan", steps });
 
   sendEvent(response, { type: "progress", stage: "Construindo a referência", message: "Criando o desenho âncora em preto e branco…" });
@@ -364,10 +367,12 @@ const server = createServer(async (request, response) => {
 
     if (request.method === "GET" && url.pathname === "/api/config") {
       const session = getSession(request);
-      const credentials = resolveCredentials(session);
+      const visionProvider = session?.visionProvider || "openai";
+      const credentials = resolveCredentials(session, process.env, visionProvider);
       return sendJson(response, 200, {
         fluxConfigured: Boolean(credentials.fluxKey),
         visionConfigured: Boolean(credentials.visionKey),
+        visionProvider,
       });
     }
 
@@ -376,6 +381,10 @@ const server = createServer(async (request, response) => {
       const payload = await readJson(request);
       const providedKey = typeof payload.apiKey === "string" ? payload.apiKey.trim() : "";
       const providedVisionKey = typeof payload.visionKey === "string" ? payload.visionKey.trim() : "";
+      const visionProvider = typeof payload.visionProvider === "string" ? payload.visionProvider : "openai";
+      if (!getVisionProviderSettings(visionProvider)) {
+        throw new HttpError(400, "Selecione OpenAI ou Gemini como provedor de visão.");
+      }
       if (
         [providedKey, providedVisionKey].some(
           (key) => key.length > 512 || /[\r\n]/.test(key),
@@ -388,7 +397,8 @@ const server = createServer(async (request, response) => {
       const session = sessions.get(id) || { lastSeen: Date.now(), fluxKey: "", visionKey: "" };
       if (providedKey) session.fluxKey = providedKey;
       if (providedVisionKey) session.visionKey = providedVisionKey;
-      const credentials = resolveCredentials(session);
+      session.visionProvider = visionProvider;
+      const credentials = resolveCredentials(session, process.env, visionProvider);
       if (!credentials.fluxKey || !credentials.visionKey) {
         throw new HttpError(400, "Informe as chaves Flux e do provedor de visão. Ambas são necessárias para gerar o guia.");
       }
@@ -400,6 +410,7 @@ const server = createServer(async (request, response) => {
         connected: true,
         fluxConfigured: Boolean(credentials.fluxKey),
         visionConfigured: Boolean(credentials.visionKey),
+        visionProvider: session.visionProvider,
       }, {
         "Set-Cookie": `drawing_session=${id}; HttpOnly; SameSite=Strict; Path=/; Max-Age=1800${secure}`,
       });
@@ -417,7 +428,8 @@ const server = createServer(async (request, response) => {
     if (request.method === "POST" && url.pathname === "/api/generate") {
       assertSameOrigin(request);
       const session = getSession(request);
-      const credentials = resolveCredentials(session);
+      const visionProvider = session?.visionProvider || "openai";
+      const credentials = resolveCredentials(session, process.env, visionProvider);
       if (!credentials.fluxKey || !credentials.visionKey) {
         throw new HttpError(401, "Conecte as chaves Flux e do provedor de visão para começar.");
       }
