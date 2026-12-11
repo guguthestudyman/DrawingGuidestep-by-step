@@ -208,7 +208,7 @@ h1, h2, h3, p { margin-top: 0; }
 .guide-plan { display: flex; gap: 7px; overflow-x: auto; margin: 17px 0 0; padding: 1px 0 9px; }
 .plan-chip { flex: 0 0 auto; padding: 6px 9px; border: 1px solid var(--line); border-radius: 4px; color: #666259; font-size: 9px; }
 .plan-chip.is-current { color: var(--green); border-color: #aebdaf; background: #f2f5ef; }
-.frames-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 13px; margin-top: 13px; }
+.frames-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 13px; margin-top: 13px; }
 .frame-card { overflow: hidden; border: 1px solid var(--line); border-radius: 6px; background: #fff; animation: appear .35s ease both; }
 @keyframes appear { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
 .frame-image-wrap { aspect-ratio: 1; background: #f8f7f3; }
@@ -233,7 +233,7 @@ footer i { padding: 0 4px; color: #c4a06a; font-style: normal; }
   .note-illustration { height: 100px; }
   .privacy-note { margin-top: 7px; }
   .progress-section { padding: 20px 17px; }
-  .frames-grid { grid-template-columns: repeat(auto-fill, minmax(145px, 1fr)); }
+  .frames-grid { grid-template-columns: minmax(0, 1fr); max-width: 520px; margin: 13px auto 0; }
   footer { width: calc(100% - 32px); flex-direction: column; }
 }
 
